@@ -2,140 +2,374 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>光栅动画</title>
+  <title>光栅动画 @孙维刚教育研究院</title>
   <style>
     body {
-      font-family: sans-serif;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
       text-align: center;
-      margin: 20px;
-      position: relative; /* 让后续的光栅片可定位在body内 */
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f5f5;
+      color: #333;
     }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    /* 画布区域 */
+    .canvas-container {
+      position: relative;
+      display: inline-block;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      background: white;
+      margin-bottom: 20px;
+    }
+
     #drawingCanvas {
-      border: 1px solid #000;
       cursor: crosshair;
-      background-color: white; /* 主画布白色背景（也可不设，改为在重绘时 fillWhite） */
-      touch-action: none; /* 禁用默认触摸滚动行为 */
+      touch-action: none;
+      display: block; /* 消除canvas底部的默认间隙 */
     }
-    .btn {
-      padding: 10px 15px;
-      margin: 5px;
-      cursor: pointer;
-      border: none;
-      border-radius: 4px;
-      outline: none;
-    }
-    .btn.highlighted {
-      border: 2px solid #ff6600;
-    }
-    /* 颜色按钮 */
-    #blackBtn   { background: #000;  color: #fff; }
-    #redBtn     { background: #f00;  color: #fff; }
-    #blueBtn    { background: #00f;  color: #fff; }
-    #greenBtn   { background: rgb(12, 134, 12);  color: #000; }
-    #yellowBtn  { background: rgb(255, 149, 0);  color: #000; }
-    /* 橡皮擦 */
-    #eraserBtn  { background: #ccc; }
-    /* 清空按钮 */
-    #clearFrameBtn { background: #999;  color: #fff; }
-    #clearAllBtn   { background: #666;  color: #fff; }
-    /* 展示最终 */
-    #showFinalBtn {
-      background: #555; color: #fff;
-    }
-    /* 选中帧时按钮高亮 */
-    .active-frame {
-      border: 2px solid #ff6600;
-    }
-
-
 
     /* 光栅片 */
     #rasterOverlay {
       position: absolute;
+      top: 0; left: 0;
       cursor: move;
-      pointer-events: auto;  /* 让它能被拖拽 */
-      border: 1px dashed #333;
-      display: none; /* 默认隐藏，点击按钮后显示 */
+      pointer-events: auto; 
+      border: 2px solid #333; /* 加粗边框使其更明显 */
+      display: none; 
+      z-index: 100;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
     }
+
+    /* 控制面板整体布局 */
+    .controls-wrapper {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    /* 单个功能分区 */
+    .control-group {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px 15px;
+      background: white;
+      text-align: left;
+      min-width: 200px;
+      flex: 1;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .control-group legend {
+      font-weight: bold;
+      color: #555;
+      padding: 0 5px;
+      font-size: 0.9em;
+    }
+
+    .control-row {
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+    
+    .label-text {
+      font-size: 14px;
+      color: #666;
+      margin-right: 8px;
+    }
+
+    /* 按钮通用样式 */
+    .btn {
+      padding: 6px 12px;
+      margin: 3px;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      outline: none;
+      font-size: 13px;
+      background: #f9f9f9;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: #eee;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    /* 状态类样式 */
+    .btn.highlighted {
+      border: 2px solid #ff6600;
+      font-weight: bold;
+    }
+    .active-frame {
+      border: 2px solid #ff6600;
+      background-color: #fff0e0;
+      color: #d35400;
+    }
+
+    /* 特定按钮颜色 */
+    #saveBtn { background: #2196F3; color: white; border: none; }
+    #saveBtn:hover { background: #1976D2; }
+    #loadBtn { background: #4CAF50; color: white; border: none; }
+    #loadBtn:hover { background: #388E3C; }
+    
+    #clearFrameBtn { background: #fff3e0; color: #e65100; border-color: #ffcc80; }
+    #clearAllBtn { background: #ffebee; color: #c62828; border-color: #ef9a9a; }
+    
+    #showFinalBtn { background: #333; color: #fff; border: none; width: 100%; margin: 5px 0;}
+    #toggleRasterBtn { background: #607D8B; color: #fff; border: none; width: 100%; margin: 5px 0;}
+
+    /* 颜色按钮 */
+    .color-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid #ddd; cursor: pointer; margin: 0 2px;}
+    #blackBtn { background: #000; }
+    #redBtn { background: #f00; }
+    #blueBtn { background: #00f; }
+    #greenBtn { background: rgb(12, 134, 12); }
+    #yellowBtn { background: rgb(255, 149, 0); }
+    #eraserBtn { background: #eee; width: auto; height: auto; border-radius: 4px; padding: 6px 12px; margin-left: 5px; }
+
+    /* 滑动条样式 */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 80px; /* 调窄宽度，防止换行 */
+      height: 6px;
+      background: #ddd;
+      border-radius: 3px;
+      outline: none;
+      margin: 0 5px;
+      vertical-align: middle;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #2196F3;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    /* 底部说明 */
+    .instructions {
+      max-width: 800px;
+      margin: 30px auto 10px;
+      text-align: left;
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 5px solid #2196F3;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .instructions h3 { margin-top: 0; font-size: 18px; color: #2196F3; }
+    .instructions ol { padding-left: 20px; font-size: 16px; line-height: 1.8; color: #444; }
+    .footer-note { font-size: 12px; color: #999; margin-top: 20px; }
+
+    /* --- 自定义模态框样式 --- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-box {
+      background: white;
+      padding: 20px 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      min-width: 300px;
+      text-align: center;
+    }
+    .modal-msg { margin-bottom: 20px; font-size: 16px; color: #333; }
+    .modal-btn { padding: 8px 20px; margin: 0 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+    .btn-confirm { background: #f00; color: white; }
+    .btn-cancel { background: #ddd; color: #333; }
+    .btn-ok { background: #2196F3; color: white; }
+    
+    #fileInput { display: none; }
   </style>
 </head>
 <body>
 
 <h1>光栅动画制作器</h1>
 
-<!-- 主画布 -->
-<canvas id="drawingCanvas" width="800" height="600"></canvas>
-<br />
-
-<!-- 选择帧数 -->
-<div>
-  帧数：
-  <select id="frameCountSelect">
-    <!-- 2~10 -->
-    <option value="2">2</option>
-    <option value="3">3</option>
-    <option value="4" selected>4</option>
-    <option value="5">5</option>
-    <option value="6">6</option>
-    <option value="7">7</option>
-    <option value="8">8</option>
-    <option value="9">9</option>
-    <option value="10">10</option>
-  </select>
+<!-- 画布区域 -->
+<div class="canvas-container">
+  <canvas id="drawingCanvas" width="800" height="600"></canvas>
+  <!-- 光栅片(overlay) -->
+  <canvas id="rasterOverlay" width="840" height="620"></canvas>
 </div>
-<br />
 
-<!-- 颜色按钮 -->
-选择画笔颜色：
-<button id="blackBtn"  class="btn">Black</button>
-<button id="redBtn"    class="btn">Red</button>
-<button id="blueBtn"   class="btn">Blue</button>
-<button id="greenBtn"  class="btn">Green</button>
-<button id="yellowBtn" class="btn">Yellow</button>
-<button id="eraserBtn" class="btn">Eraser</button>
-<br /><br />
+<!-- 控制面板 -->
+<div class="controls-wrapper">
 
-<!-- 画笔/橡皮擦粗细 -->
-<div>
-  画笔/橡皮大小：
-  <button class="btn sizeBtn" data-size="3">细</button>
-  <button class="btn sizeBtn" data-size="8">中</button>
-  <button class="btn sizeBtn" data-size="15">粗</button>
+  <!-- 1. 存档与设置区 -->
+  <fieldset class="control-group">
+    <legend>📂 存档管理与帧数设置</legend>
+    <div class="control-row">
+      <!-- 已删除“工程文件：”这几个字 -->
+      <button id="saveBtn" class="btn">保存文件</button>
+      <button id="loadBtn" class="btn">读取文件</button>
+      <input type="file" id="fileInput" accept=".json" />
+    </div>
+    <div class="control-row">
+      <span class="label-text">总帧数：</span>
+      <select id="frameCountSelect" style="padding: 4px; border-radius: 4px;">
+        <option value="2">2帧动画</option>
+        <option value="3">3帧动画</option>
+        <option value="4" selected>4帧动画 (默认)</option>
+        <option value="5">5帧动画</option>
+        <option value="6">6帧动画</option>
+        <option value="7">7帧动画</option>
+        <option value="8">8帧动画</option>
+        <option value="9">9帧动画</option>
+        <option value="10">10帧动画</option>
+      </select>
+    </div>
+  </fieldset>
+
+  <!-- 2. 画笔调整区 -->
+  <fieldset class="control-group">
+    <legend>🎨 画笔工具</legend>
+    <div class="control-row">
+      <span class="label-text">颜色：</span>
+      <button id="blackBtn"  class="btn color-btn" title="黑色"></button>
+      <button id="redBtn"    class="btn color-btn" title="红色"></button>
+      <button id="blueBtn"   class="btn color-btn" title="蓝色"></button>
+      <button id="greenBtn"  class="btn color-btn" title="绿色"></button>
+      <button id="yellowBtn" class="btn color-btn" title="黄色"></button>
+      <button id="eraserBtn" class="btn">橡皮</button>
+    </div>
+    <div class="control-row">
+      <span class="label-text">粗细：<span id="lineWidthDisplay" style="display:inline-block; width:24px; text-align:center; font-weight:bold; color:#2196F3;">3</span></span>
+      <input type="range" id="lineWidthRange" min="1" max="30" value="3" title="调整笔触粗细">
+    </div>
+  </fieldset>
+
+  <!-- 3. 帧选择区 -->
+  <fieldset class="control-group" style="flex: 1.5;">
+    <legend>🎬 帧编辑</legend>
+    <div class="control-row">
+      <span class="label-text">点击切换当前编辑的帧：</span>
+      <div id="frameButtons" style="display: flex; flex-wrap: wrap;"></div>
+    </div>
+    <div class="control-row" style="margin-top: 15px; border-top: 1px dashed #eee; padding-top: 10px;">
+      <button id="clearFrameBtn" class="btn">清空当前帧</button>
+      <button id="clearAllBtn"   class="btn">清空所有内容</button>
+    </div>
+  </fieldset>
+
+  <!-- 4. 预览与操作区 -->
+  <fieldset class="control-group">
+    <legend>👁️ 预览与合成</legend>
+    <button id="showFinalBtn" class="btn">展示完整动画</button>
+    <button id="toggleRasterBtn" class="btn">显示/隐藏 光栅片</button>
+    <div style="font-size: 12px; color: #888; margin-top: 5px;">
+      * 拖动光栅片来查看动画效果
+    </div>
+  </fieldset>
+
 </div>
-<br />
 
-<!-- 帧按钮容器 -->
-选择在第几帧上作画：
-<div id="frameButtons"></div>
-<br />
-<button id="clearFrameBtn" class="btn">清空此帧</button>
-<button id="clearAllBtn"   class="btn">清空所有内容</button>
-<br /><br />
+<!-- 底部说明 -->
+<div class="instructions">
+  <h3>📝 小朋友们看这里，操作很简单哦：</h3>
+  <ol>
+    <li><strong>选几张画</strong>：在上面选“4帧动画”或其他。</li>
+    <li><strong>画第一张</strong>：点击数字“1”，在白纸上画一个动作（比如小人举手）。</li>
+    <li><strong>画后面几张</strong>：点击数字“2”，你会看到刚才画的变淡了，照着它画下一个动作。把“3”和“4”等等也画完。</li>
+    <li><strong>看动画</strong>：画完后，点击“显示/隐藏 光栅片”，屏幕上会出现好多黑条条。</li>
+    <li><strong>动起来</strong>：用手指或鼠标左右拖动这些黑条条，你的画就动起来啦！神奇吧？</li>
+    <li><strong>保存</strong>：点“保存文件”把你的大作存下来，下次可以打开继续玩。</li>
+  </ol>
+</div>
 
-<!-- 展示最终结果 -->
-<button id="showFinalBtn" class="btn">展示完整动画</button>
-<button id="toggleRasterBtn" class="btn">显示/隐藏 光栅片</button>
-<br /><br />
+<div class="footer-note">@孙维刚教育研究院</div>
 
-@孙维刚教育研究院
-
-<!-- 光栅片(overlay)画布，比主画布稍大，用于演示拖拽 -->
-<canvas id="rasterOverlay" width="840" height="620"></canvas>
+<!-- 自定义模态框结构 -->
+<div id="customModal" class="modal-overlay">
+  <div class="modal-box">
+    <div id="modalMessage" class="modal-msg"></div>
+    <div id="modalButtons"></div>
+  </div>
+</div>
 
 <script>
+/* ======================= 0. 自定义弹窗逻辑 ======================= */
+const modal = document.getElementById('customModal');
+const modalMsg = document.getElementById('modalMessage');
+const modalBtns = document.getElementById('modalButtons');
+
+// 显示确认框 (Yes/No)
+function showConfirmDialog(message, onConfirm) {
+  modalMsg.textContent = message;
+  modalBtns.innerHTML = '';
+
+  const confirmBtn = document.createElement('button');
+  confirmBtn.className = 'modal-btn btn-confirm';
+  confirmBtn.textContent = '确认';
+  confirmBtn.onclick = () => {
+    modal.style.display = 'none';
+    onConfirm();
+  };
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'modal-btn btn-cancel';
+  cancelBtn.textContent = '取消';
+  cancelBtn.onclick = () => {
+    modal.style.display = 'none';
+  };
+
+  modalBtns.appendChild(confirmBtn);
+  modalBtns.appendChild(cancelBtn);
+  modal.style.display = 'flex';
+}
+
+// 显示提示框 (Only OK)
+function showAlertDialog(message) {
+  modalMsg.textContent = message;
+  modalBtns.innerHTML = '';
+
+  const okBtn = document.createElement('button');
+  okBtn.className = 'modal-btn btn-ok';
+  okBtn.textContent = '确定';
+  okBtn.onclick = () => {
+    modal.style.display = 'none';
+  };
+
+  modalBtns.appendChild(okBtn);
+  modal.style.display = 'flex';
+}
+
 /* ======================= 1. 全局变量 & DOM 获取 ======================= */
 const canvas = document.getElementById('drawingCanvas');
 const ctx = canvas.getContext('2d');
 
-let WIDTH = canvas.width;   // 800
-let HEIGHT = canvas.height; // 600
+let WIDTH = canvas.width;   
+let HEIGHT = canvas.height; 
 
-// 缺省帧数(默认为4，与HTML select默认值同步)
+// 缺省帧数
 let framesCount = parseInt(document.getElementById('frameCountSelect').value, 10);
 
 // 列总数
-const TOTAL_COLUMNS = 200;  // 你可以固定120列，也可以让用户调
-let COL_WIDTH = WIDTH / TOTAL_COLUMNS;  // 800/120=6.6667
+const TOTAL_COLUMNS = 200; 
+let COL_WIDTH = WIDTH / TOTAL_COLUMNS; 
 
 // 当前颜色
 let currentColor = '#000';
@@ -183,6 +417,11 @@ function initFrames(fCount) {
   setFrame(0);
   // 重绘
   redrawMainCanvas();
+  
+  // 如果光栅是开着的，重新计算光栅条纹
+  if (typeof rasterVisible !== 'undefined' && rasterVisible) {
+      buildRasterCanvas();
+  }
 }
 
 /* 动态生成帧选择按钮 */
@@ -192,7 +431,9 @@ function rebuildFrameButtons(fCount) {
   for (let i = 0; i < fCount; i++) {
     let btn = document.createElement('button');
     btn.className = 'btn';
-    btn.textContent = `Frame ${i+1}`;
+    btn.textContent = `${i+1}`;
+    btn.title = `切换到第 ${i+1} 帧`;
+    btn.style.width = "40px"; // 方形按钮
     btn.addEventListener('click', () => setFrame(i));
     frameBtnContainer.appendChild(btn);
   }
@@ -201,57 +442,12 @@ function rebuildFrameButtons(fCount) {
 /* 选择帧 */
 function setFrame(f) {
   currentFrame = f;
-  // 更新按钮高亮
-  // (更严格做法: frameBtnContainer.children[i]...,这里为了简便，重新构造也行)
   Array.from(frameBtnContainer.children).forEach((child, idx) => {
     if (idx === f) child.classList.add('active-frame');
     else child.classList.remove('active-frame');
   });
   redrawMainCanvas();
 }
-
-/* 选择颜色 */
-const colorButtons = document.querySelectorAll('#blackBtn, #redBtn, #blueBtn, #greenBtn, #yellowBtn, #eraserBtn');
-const sizeButtons = document.querySelectorAll('.sizeBtn');
-
-// 颜色按钮高亮
-colorButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    colorButtons.forEach((b) => b.classList.remove('highlighted'));
-    btn.classList.add('highlighted');
-    currentColor = btn.id === 'eraserBtn' ? '#fff' : window.getComputedStyle(btn).backgroundColor;
-  });
-});
-document.getElementById('blackBtn').classList.add('highlighted'); // 默认高亮黑色
-
-// 粗细按钮高亮
-sizeButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    sizeButtons.forEach((b) => b.classList.remove('highlighted'));
-    btn.classList.add('highlighted');
-    currentLineWidth = parseInt(btn.dataset.size, 10);
-  });
-});
-sizeButtons[0].classList.add('highlighted'); // 默认高亮细笔
-
-
-// 清空此帧
-document.getElementById('clearFrameBtn').addEventListener('click', () => {
-  const confirmClear = confirm('是否确认清空当前帧内容？');
-  if (confirmClear) {
-    hiddenCtxs[currentFrame].clearRect(0, 0, canvas.width, canvas.height);
-    redrawMainCanvas();
-  }
-});
-
-// 清空所有
-document.getElementById('clearAllBtn').addEventListener('click', () => {
-  const confirmClearAll = confirm('是否确认清空所有帧内容？');
-  if (confirmClearAll) {
-    hiddenCtxs.forEach((ctx) => ctx.clearRect(0, 0, canvas.width, canvas.height));
-    redrawMainCanvas();
-  }
-});
 
 /* ======================= 3. 鼠标和触摸事件 ======================= */
 
@@ -336,22 +532,16 @@ canvas.addEventListener('touchend', () => {
 });
 
 /* ======================= 4. 重绘主画布 ======================= */
-/**
- * 思路：逐像素合成所有帧的笔迹。
- *   - 如果该像素所在列属于 "currentFrame" => 原色
- *   - 否则 => 叠加80%灰 => (r, g, b) = (r*0.2, g*0.2, b*0.2)
- *   - 先把主画布涂白
- */
 function redrawMainCanvas() {
   // 先创建一个空白(全白)的 imageData
   let finalImageData = ctx.createImageData(WIDTH, HEIGHT);
 
   // 填充为纯白
   for (let i = 0; i < finalImageData.data.length; i += 4) {
-    finalImageData.data[i]   = 255; // R
-    finalImageData.data[i+1] = 255; // G
-    finalImageData.data[i+2] = 255; // B
-    finalImageData.data[i+3] = 255; // A
+    finalImageData.data[i]   = 255; 
+    finalImageData.data[i+1] = 255; 
+    finalImageData.data[i+2] = 255; 
+    finalImageData.data[i+3] = 255; 
   }
 
   // 合并 framesCount 帧
@@ -394,7 +584,7 @@ function redrawMainCanvas() {
 }
 
 
-/* ======================= 5. 展示最终结果(合并所有帧，原色) ======================= */
+/* ======================= 5. 展示最终结果 ======================= */
 function showAllFrames() {
   let finalImageData = ctx.createImageData(WIDTH, HEIGHT);
   // 先全白
@@ -426,41 +616,57 @@ function showAllFrames() {
 }
 
 
-/* ======================= 6. 颜色 & 粗细 & 其他按钮 ======================= */
-// 颜色按钮
+/* ======================= 6. 按钮逻辑 ======================= */
+const colorButtons = document.querySelectorAll('#blackBtn, #redBtn, #blueBtn, #greenBtn, #yellowBtn, #eraserBtn');
+
+// 颜色按钮高亮
+colorButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    colorButtons.forEach((b) => b.classList.remove('highlighted'));
+    btn.classList.add('highlighted');
+    currentColor = btn.id === 'eraserBtn' ? '#fff' : window.getComputedStyle(btn).backgroundColor;
+  });
+});
+document.getElementById('blackBtn').classList.add('highlighted'); // 默认高亮黑色
+
+// 颜色按钮快速绑定
 document.getElementById('blackBtn').onclick  = () => currentColor = '#000';
 document.getElementById('redBtn').onclick    = () => currentColor = '#f00';
 document.getElementById('blueBtn').onclick   = () => currentColor = '#00f';
 document.getElementById('greenBtn').onclick  = () => currentColor = 'rgb(12, 134, 12)';
 document.getElementById('yellowBtn').onclick = () => currentColor = 'rgb(255, 149, 0)';
-
-// 橡皮擦 => 画白色
 document.getElementById('eraserBtn').onclick = () => currentColor = '#fff';
 
-// 粗细按钮
-document.querySelectorAll('.sizeBtn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    currentLineWidth = parseInt(btn.dataset.size, 10);
-  });
+// 粗细滑动条逻辑
+const lineWidthRange = document.getElementById('lineWidthRange');
+const lineWidthDisplay = document.getElementById('lineWidthDisplay');
+lineWidthRange.addEventListener('input', (e) => {
+    currentLineWidth = parseInt(e.target.value, 10);
+    lineWidthDisplay.textContent = currentLineWidth;
+    // 如果想要实时更新所有隐藏画布的线宽（对于已画内容无效，只对新画内容有效）
+    hiddenCtxs.forEach(ctx => ctx.lineWidth = currentLineWidth);
 });
 
-// "清空此帧"
-const clearFrameBtn = document.getElementById('clearFrameBtn');
-clearFrameBtn.onclick = () => {
-  hiddenCtxs[currentFrame].clearRect(0,0,WIDTH,HEIGHT);
-  redrawMainCanvas();
-};
 
-// "清空所有"
-const clearAllBtn = document.getElementById('clearAllBtn');
-clearAllBtn.onclick = () => {
-  hiddenCtxs.forEach(hCtx => {
-    hCtx.clearRect(0,0,WIDTH,HEIGHT);
+// 【重要修复】使用自定义确认框替代 confirm()
+document.getElementById('clearFrameBtn').onclick = () => {
+  showConfirmDialog('是否确认清空当前帧内容？', () => {
+    hiddenCtxs[currentFrame].clearRect(0, 0, WIDTH, HEIGHT);
+    redrawMainCanvas();
   });
-  redrawMainCanvas();
 };
 
-// "展示完整动画"
+// 【重要修复】使用自定义确认框替代 confirm()
+document.getElementById('clearAllBtn').onclick = () => {
+  showConfirmDialog('是否确认清空所有帧内容？', () => {
+    hiddenCtxs.forEach(hCtx => {
+      hCtx.clearRect(0, 0, WIDTH, HEIGHT);
+    });
+    redrawMainCanvas();
+  });
+};
+
+// 展示完整动画
 document.getElementById('showFinalBtn').onclick = () => {
   showAllFrames();
 };
@@ -468,24 +674,20 @@ document.getElementById('showFinalBtn').onclick = () => {
 
 /* ======================= 7. 帧数选择下拉框 ======================= */
 document.getElementById('frameCountSelect').addEventListener('change', e => {
-  framesCount = parseInt(e.target.value, 10);
-  initFrames(framesCount);
+  const newVal = parseInt(e.target.value, 10);
+  // 这里也改用自定义确认框，体验更好
+  showConfirmDialog("改变帧数会清空当前画布，是否继续？", () => {
+      framesCount = newVal;
+      initFrames(framesCount);
+  });
 });
 
 
 /* ======================= 8. 光栅片(overlay) ======================= */
-/**
- * 光栅片：黑色竖条与透明竖条交替，条宽等于 COL_WIDTH * 1(或多倍)。
- * 为了演示，这里让它的宽高 = (WIDTH+40, HEIGHT+20)，方便超出一点画布。
- * 用户可用鼠标拖拽这个 canvas.
- */
-
 const rasterCanvas = document.getElementById('rasterOverlay');
 const rasterCtx = rasterCanvas.getContext('2d');
 
-// 是否显示光栅
 let rasterVisible = false;
-// 记录拖动偏移
 let isDraggingRaster = false;
 let rasterOffsetX = 0;
 let rasterOffsetY = 0;
@@ -493,80 +695,166 @@ let dragStartX = 0;
 let dragStartY = 0;
 
 function buildRasterCanvas() {
-  // 清空
   rasterCtx.clearRect(0,0,rasterCanvas.width, rasterCanvas.height);
-  // 先全透明
-  // 画若干黑色竖条
-  // colIndex % 2 === 0 => black, else => transparent
-  // 这里假设"一帧列" = COL_WIDTH => 1列
-  // 但若 framesCount=4 => 120列 => colIndex mod 4 => ...
-  // 题目说：黑色竖条的宽度与"此帧遮盖竖条"宽度一致(=COL_WIDTH)，透明竖条与"此帧可见列"宽度一致(=COL_WIDTH)，总之是一黑一透明交替
 
   for (let i = 0; i < TOTAL_COLUMNS*2; i++) { 
-    // 这里 *2 使得宽度超过画布
-    // i 偶数列 => black; i 奇数列 => transparent
     let xPos = i * COL_WIDTH;
     if (i % framesCount > 0) {
       // black
       rasterCtx.fillStyle = 'rgba(0,0,0,1)';
       rasterCtx.fillRect(xPos, 0, COL_WIDTH, rasterCanvas.height);
     } else {
-      // transparent => do nothing
+      // transparent
     }
   }
 }
 
-// 点击按钮显示/隐藏
 document.getElementById('toggleRasterBtn').addEventListener('click', () => {
   rasterVisible = !rasterVisible;
   if (rasterVisible) {
-    // 构建光栅
     buildRasterCanvas();
     rasterCanvas.style.display = 'block';
+    // 【新功能】打开光栅时自动展示完整动画
+    showAllFrames();
   } else {
     rasterCanvas.style.display = 'none';
+    // 关闭光栅时恢复编辑视图
+    redrawMainCanvas();
   }
 });
 
-// 光栅片的拖拽（鼠标支持）
-rasterCanvas.addEventListener('mousedown', (e) => {
-  isDraggingRaster = true;
-  dragStartX = e.clientX - rasterOffsetX;
-  dragStartY = e.clientY - rasterOffsetY;
-});
-document.addEventListener('mousemove', (e) => {
-  if (!isDraggingRaster) return;
-  rasterOffsetX = e.clientX - dragStartX;
-  rasterOffsetY = e.clientY - dragStartY;
-  rasterCanvas.style.left = `${rasterOffsetX}px`;
-  rasterCanvas.style.top = `${rasterOffsetY}px`;
-});
-document.addEventListener('mouseup', () => {
-  isDraggingRaster = false;
-});
+// 光栅片的拖拽
+const startDrag = (clientX, clientY) => {
+    isDraggingRaster = true;
+    dragStartX = clientX - rasterOffsetX;
+    dragStartY = clientY - rasterOffsetY;
+};
+const onDrag = (clientX, clientY) => {
+    if (!isDraggingRaster) return;
+    rasterOffsetX = clientX - dragStartX;
+    rasterOffsetY = clientY - dragStartY;
+    rasterCanvas.style.left = `${rasterOffsetX}px`;
+    rasterCanvas.style.top = `${rasterOffsetY}px`;
+};
+const endDrag = () => {
+    isDraggingRaster = false;
+};
 
-// 光栅片的拖拽（触摸支持）
+// 鼠标
+rasterCanvas.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+document.addEventListener('mousemove', (e) => onDrag(e.clientX, e.clientY));
+document.addEventListener('mouseup', endDrag);
+
+// 触摸
 rasterCanvas.addEventListener('touchstart', (e) => {
-  e.preventDefault(); // 禁用默认行为（如滚动页面）
-  isDraggingRaster = true;
-  const touch = e.touches[0];
-  dragStartX = touch.clientX - rasterOffsetX;
-  dragStartY = touch.clientY - rasterOffsetY;
+    e.preventDefault(); 
+    const t = e.touches[0];
+    startDrag(t.clientX, t.clientY);
 });
 document.addEventListener('touchmove', (e) => {
-  if (!isDraggingRaster) return;
-  e.preventDefault(); // 禁用默认行为
-  const touch = e.touches[0];
-  rasterOffsetX = touch.clientX - dragStartX;
-  rasterOffsetY = touch.clientY - dragStartY;
-  rasterCanvas.style.left = `${rasterOffsetX}px`;
-  rasterCanvas.style.top = `${rasterOffsetY}px`;
+    if (!isDraggingRaster) return;
+    e.preventDefault();
+    const t = e.touches[0];
+    onDrag(t.clientX, t.clientY);
 });
-document.addEventListener('touchend', () => {
-  isDraggingRaster = false;
+document.addEventListener('touchend', endDrag);
+
+
+/* ======================= 9. 存储和读取功能 ======================= */
+
+const saveBtn = document.getElementById('saveBtn');
+const loadBtn = document.getElementById('loadBtn');
+const fileInput = document.getElementById('fileInput');
+
+// 保存功能
+saveBtn.addEventListener('click', () => {
+    // 收集每帧的数据
+    const layersData = hiddenCanvases.map(canvas => canvas.toDataURL("image/png"));
+    
+    // 构建保存对象
+    const saveData = {
+        version: "1.0",
+        framesCount: framesCount,
+        width: WIDTH,
+        height: HEIGHT,
+        layers: layersData
+    };
+    
+    // 转换为字符串并下载
+    const jsonStr = JSON.stringify(saveData);
+    const blob = new Blob([jsonStr], {type: "application/json"});
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `animation_project_${Date.now()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 });
 
-/* ======================= 9. 启动时初始化 ======================= */
+// 读取按钮点击事件
+loadBtn.addEventListener('click', () => {
+    fileInput.click();
+});
+
+// 文件选择事件
+fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const data = JSON.parse(event.target.result);
+            loadProjectData(data);
+        } catch (err) {
+            showAlertDialog("文件解析失败，请确保文件格式正确。");
+            console.error(err);
+        }
+        // 清空 input，以允许再次选择同名文件
+        fileInput.value = '';
+    };
+    reader.readAsText(file);
+});
+
+// 加载逻辑
+function loadProjectData(data) {
+    if (!data.framesCount || !data.layers) {
+        showAlertDialog("无效的工程文件");
+        return;
+    }
+
+    // 1. 更新全局设置
+    framesCount = data.framesCount;
+    document.getElementById('frameCountSelect').value = framesCount;
+    
+    // 2. 初始化画布（这会清空现有的 canvas）
+    initFrames(framesCount);
+    
+    // 3. 逐帧加载图片
+    let loadedCount = 0;
+    data.layers.forEach((dataURL, index) => {
+        if (index >= framesCount) return; // 防止数据超出当前帧数
+        
+        const img = new Image();
+        img.onload = () => {
+            // 将图片绘制到对应的离屏 canvas
+            hiddenCtxs[index].drawImage(img, 0, 0);
+            loadedCount++;
+            // 每加载完一张图，尝试刷新一下主视图
+            redrawMainCanvas();
+            
+            if (loadedCount === Math.min(data.layers.length, framesCount)) {
+                showAlertDialog("工程加载完成！");
+            }
+        };
+        img.src = dataURL;
+    });
+}
+
+/* ======================= 10. 启动时初始化 ======================= */
 initFrames(framesCount);
 // 默认隐藏光栅
 rasterCanvas.style.display = 'none';
